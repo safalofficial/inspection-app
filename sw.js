@@ -1,5 +1,5 @@
 // Offline support: serve the app shell from cache, refresh it in the background.
-const CACHE = 'inspection-app-v2';
+const CACHE = 'inspection-app-v3';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'db.js', 'template.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'pdf-export.js'];
 
 self.addEventListener('install', e => {

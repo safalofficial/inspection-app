@@ -147,6 +147,60 @@
     });
   }
 
+  // ---------- live camera ----------
+  // Opens the device camera inside the app (works on laptops and phones). Falls back to the
+  // system picker if the browser has no camera API or permission is refused.
+  async function openCamera(onPhotos, fallback) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fallback();
+    let facing = 'environment';
+    let stream = null;
+    const ov = document.createElement('div');
+    ov.className = 'camera';
+    ov.innerHTML = `<video playsinline autoplay muted></video>
+      <div class="camera-msg" hidden></div>
+      <div class="camera-bar">
+        <button type="button" class="btn" data-act="close">Done</button>
+        <button type="button" class="shutter" data-act="snap" aria-label="Take photo"></button>
+        <button type="button" class="btn" data-act="flip" aria-label="Switch camera">⟲</button>
+      </div>
+      <div class="camera-count" hidden></div>`;
+    document.body.appendChild(ov);
+    const video = $('video', ov), count = $('.camera-count', ov), msg = $('.camera-msg', ov);
+    let taken = 0;
+    const stop = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
+    const start = async () => {
+      stop();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1440 } } });
+        video.srcObject = stream;
+        msg.hidden = true;
+      } catch (err) {
+        if (!taken) { ov.remove(); fallback(); return; }
+        msg.hidden = false;
+        msg.textContent = 'Could not open the camera: ' + err.message;
+      }
+    };
+    const close = () => { stop(); ov.remove(); };
+    ov.addEventListener('click', async e => {
+      const act = e.target.closest('[data-act]') && e.target.closest('[data-act]').dataset.act;
+      if (act === 'close') close();
+      else if (act === 'flip') { facing = facing === 'environment' ? 'user' : 'environment'; start(); }
+      else if (act === 'snap' && video.videoWidth) {
+        const c = document.createElement('canvas');
+        c.width = video.videoWidth; c.height = video.videoHeight;
+        c.getContext('2d').drawImage(video, 0, 0);
+        ov.classList.add('flash'); setTimeout(() => ov.classList.remove('flash'), 150);
+        const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+        taken++;
+        count.hidden = false;
+        count.textContent = `${taken} photo${taken > 1 ? 's' : ''} added`;
+        onPhotos([blob]);
+      }
+    });
+    window.addEventListener('hashchange', close, { once: true });
+    await start();
+  }
+
   // ---------- router ----------
   async function route() {
     const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -384,7 +438,8 @@
           <h3>Photos</h3>
           <div class="thumbs" id="thumbs">${thumbs(e.photos, true)}</div>
           <div class="photo-buttons">
-            <label class="btn primary">📷 Take photo<input type="file" accept="image/*" capture="environment" id="cam" hidden></label>
+            <button type="button" class="btn primary" id="cam">📷 Take photo</button>
+            <input type="file" accept="image/*" capture="environment" id="cam-fallback" hidden>
             <label class="btn">Add from library<input type="file" accept="image/*" multiple id="lib" hidden></label>
           </div>
         </section>
@@ -433,7 +488,8 @@
       $('#thumbs').innerHTML = thumbs(en.photos, true);
       hydratePhotos($('#thumbs'));
     };
-    $('#cam').onchange = ev => { addFiles(Array.from(ev.target.files)); ev.target.value = ''; };
+    $('#cam').onclick = () => openCamera(addFiles, () => $('#cam-fallback').click());
+    $('#cam-fallback').onchange = ev => { addFiles(Array.from(ev.target.files)); ev.target.value = ''; };
     $('#lib').onchange = ev => { addFiles(Array.from(ev.target.files)); ev.target.value = ''; };
 
     app.addEventListener('click', onThumbClick);
