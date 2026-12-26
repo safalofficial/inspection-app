@@ -28,9 +28,11 @@ Options: `photoMaxPx` (default 1600), `photoQuality` (0.82), `generatedAt`, `out
                 items: [ { id, name,
                            commencement: { l: ['C','G'], t: [], comment, photos: [ { id, src, caption, takenAt } ] },
                            termination:  { same } } ],
-                furtherComments: { commencement, termination } } ] }
+                furtherComments: { commencement, termination } } ],
+  statusLine, showPhotoOwner }
 ```
 - Codes: C Clean, D Dirty, F Fair, G Good, B Broken/Damaged, S Scratched/Marked, N Not working. Several per cell.
+- Joint reports: an inspection cell can also hold `tenantComment` and `tenantPhotos`, printed after the landlord's under "Tenant:". A `furtherComments` value can be a string or an object of the same shape. `statusLine` prints under the address; `showPhotoOwner: true` adds Landlord or Tenant to each photo caption.
 - `src` and signature `image` may be a data URL, an object/http URL or a Blob.
 - Any sections array renders (renamed, added or removed rooms are fine). `blankReport()` gives the 15 standard sections.
 - Total water consumption is calculated (termination − commencement).

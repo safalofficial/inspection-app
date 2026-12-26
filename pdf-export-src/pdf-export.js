@@ -138,7 +138,12 @@ function drawIntro(doc, report) {
   doc.text('Postcode', M.left + 140, y + 9);
   doc.setFontSize(10);
   doc.text(String(report.postcode || ''), M.left + 155, y + 9);
-  return y + 14;
+  if (!report.statusLine) return y + 14;
+  doc.setFont('helvetica', 'bold').setFontSize(8);
+  const status = doc.splitTextToSize(report.statusLine, CONTENT_W);
+  doc.text(status, M.left, y + 15);
+  doc.setFont('helvetica', 'normal');
+  return y + 14 + status.length * 3.6;
 }
 
 // ---------- the big table ----------
@@ -146,6 +151,15 @@ function drawIntro(doc, report) {
 function buildRows(report, photoIndex) {
   const body = [];
   const refsFor = (photos) => (photos || []).map((p) => photoIndex.get(p)).filter(Boolean);
+  const refText = (refs) => (refs.length ? `Photo${refs.length > 1 ? 's' : ''} ${refs.join(', ')}` : '');
+  // The landlord's words and photo numbers, then the tenant's under their own label.
+  const commentCell = (s) => {
+    const mine = refsFor(s.photos);
+    const theirs = refsFor(s.tenantPhotos);
+    const tenant = [s.tenantComment, refText(theirs)].filter(Boolean).join('\n');
+    const text = [s.comment, refText(mine), tenant && `Tenant: ${tenant}`].filter(Boolean).join('\n');
+    return { content: text, _photoRefs: [...mine, ...theirs] };
+  };
 
   for (const section of report.sections) {
     body.push([
@@ -158,13 +172,10 @@ function buildRows(report, photoIndex) {
       const row = [{ content: item.name, styles: { fontSize: 6.5 } }];
       for (const side of SIDES) {
         const s = item[side] || {};
-        const refs = refsFor(s.photos);
-        let comment = s.comment || '';
-        if (refs.length) comment += `${comment ? '\n' : ''}Photo${refs.length > 1 ? 's' : ''} ${refs.join(', ')}`;
         row.push(
           { content: codes(s.l), styles: { halign: 'center', fontStyle: 'bold' } },
           { content: codes(s.t), styles: { halign: 'center', fontStyle: 'bold', textColor: [160, 0, 0] } },
-          { content: comment, _photoRefs: refs },
+          commentCell(s),
         );
       }
       body.push(row);
@@ -172,8 +183,12 @@ function buildRows(report, photoIndex) {
     const fc = section.furtherComments || {};
     body.push([
       { content: 'FURTHER COMMENTS', styles: { fontStyle: 'bold', fontSize: 7 } },
-      { content: fc.commencement || '', colSpan: 3, styles: { minCellHeight: 7 } },
-      { content: fc.termination || '', colSpan: 3, styles: { minCellHeight: 7 } },
+      ...SIDES.map((side) => {
+        // A plain string, or the same shape as an item's cell when there are photos or tenant comments.
+        const v = fc[side];
+        const cell = commentCell(v && typeof v === 'object' ? v : { comment: v });
+        return { ...cell, colSpan: 3, styles: { minCellHeight: 7 } };
+      }),
     ]);
   }
   return body;
@@ -338,16 +353,18 @@ async function drawFinalBlock(doc, report, startY, imgOpts) {
 function collectPhotos(report) {
   const list = [];
   const index = new Map();
-  for (const section of report.sections) {
-    for (const item of section.items) {
-      for (const side of SIDES) {
-        for (const photo of item[side]?.photos || []) {
-          const n = list.length + 1;
-          list.push({ n, photo, section: section.name, item: item.name, side });
-          index.set(photo, n);
-        }
+  const add = (cell, section, item, side) => {
+    for (const [photos, by] of [[cell?.photos, 'Landlord'], [cell?.tenantPhotos, 'Tenant']]) {
+      for (const photo of photos || []) {
+        const n = list.length + 1;
+        list.push({ n, photo, section, item, side, by: report.showPhotoOwner ? by : '' });
+        index.set(photo, n);
       }
     }
+  };
+  for (const section of report.sections) {
+    for (const item of section.items) for (const side of SIDES) add(item[side], section.name, item.name, side);
+    for (const side of SIDES) add(section.furtherComments?.[side], section.name, 'Further comments', side);
   }
   return { list, index };
 }
@@ -392,7 +409,7 @@ async function drawAppendix(doc, photos, imgOpts, onProgress) {
     doc.setFont('helvetica', 'bold').setFontSize(8.5);
     doc.text(`Photo ${p.n}`, x, y + imgH + 4);
     doc.setFont('helvetica', 'normal').setFontSize(7.5);
-    const where = `${p.section} \u203A ${p.item} \u00B7 ${SIDE_LABEL[p.side]}`;
+    const where = `${p.section} \u203A ${p.item} \u00B7 ${SIDE_LABEL[p.side]}${p.by ? ` \u00B7 ${p.by}` : ''}`;
     doc.text(doc.splitTextToSize(where, cellW - 18)[0], x + 15, y + imgH + 4);
     const meta = [p.photo.caption, p.photo.takenAt ? formatTimestamp(p.photo.takenAt) : '']
       .filter(Boolean).join(' \u00B7 ');

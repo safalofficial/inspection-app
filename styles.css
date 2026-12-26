@@ -170,3 +170,31 @@ details summary::-webkit-details-marker { display: none; }
 .shutter:active { transform: scale(.94); }
 .camera-count { position: absolute; top: calc(1rem + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.6); color: #fff; padding: .3rem .8rem; border-radius: 99px; font-size: .9rem; }
 .camera-msg { position: absolute; top: 40%; left: 1rem; right: 1rem; color: #fff; text-align: center; }
+
+/* accounts, tenant review and final report */
+[hidden] { display: none !important; }
+.narrow { max-width: 440px; }
+.form h2 { font-size: 1.3rem; }
+.form p { margin: 0; }
+.form-error { color: var(--danger); font-size: .9rem; }
+.form-error:empty { display: none; }
+.topbar .btn.on-bar { background: rgba(255,255,255,.18); color: #fff; border-color: transparent; }
+.notice { border-left: 4px solid var(--brand); }
+.notice.good { border-left-color: var(--ok); }
+.notice p { margin: 0 0 .7rem; }
+.warn { background: #fff6e0; border-radius: 8px; padding: .6rem .7rem; }
+.plain { margin: 0; padding-left: 1.2rem; }
+.link-box { margin-top: .8rem; }
+.differs { color: var(--danger); font-weight: 600; }
+.verdict { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.verdict .btn[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+#t-codes { margin-top: .8rem; }
+.findings + .findings { margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+.findings h4 { margin: 0 0 .4rem; font-size: .9rem; color: var(--muted); }
+.findings .thumbs { margin-top: .5rem; }
+.linklike { border: 0; background: none; padding: 0; font: inherit; color: var(--brand); text-decoration: underline; cursor: pointer; }
+.tenant-said { margin-top: 2px; color: #a00000; }
+input:disabled { background: #f1f3f5; color: var(--muted); }
+.btn:disabled { opacity: .6; cursor: default; }
+@media print { .no-print { display: none; } }
+.notice .actions { margin-bottom: .7rem; }
